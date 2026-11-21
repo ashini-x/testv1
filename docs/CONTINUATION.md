@@ -1,8 +1,9 @@
 # Continuation — `testv1`
 
 **1. What changed**
-- Ran the Control Room end-to-end check in one chained background command: `gh repo list --limit 3` **passed** (testv1, parmar-ai, brvin-teachers); `npx wrangler whoami` **executed** and reported *not authenticated* (no login prompt, no hang).
-- Verified `gh` auth via `GITHUB_TOKEN` (`ashini-x`, active account). Bootstrap docs left intact; only this file was rewritten.
+- Re-ran `npx wrangler whoami` in Background Exec (wrangler 4.166.0, `npx --yes`): completed non-interactively, printed *You are not authenticated*, and **exited `0`** — so exit code alone never proves Cloudflare auth in CI.
+- Positive disproofs recorded: `~/.config/.wrangler/config/` is empty (no stored OAuth token), no `CLOUDFLARE_*`/`CF_*` env vars, no lingering `wrangler`/`workerd` processes after exit.
+- Prior run: `gh repo list --limit 3` **passed** (testv1, parmar-ai, brvin-teachers); `gh` authed via `GITHUB_TOKEN` (`ashini-x`).
 
 **2. Live deployment status**
 - Not deployed. No `package.json`, `wrangler.toml`/`wrangler.jsonc`, or `.github/workflows/` in this repo.
