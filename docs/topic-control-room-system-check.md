@@ -28,6 +28,12 @@ sandbox repository.
 - [x] Create this topic doc
 - [x] Commit and push to `main`
 
+## Milestone 4 — CLI End-to-End Re-Verification (2026-11-21)
+- [x] `gh repo list --limit 3` returns real repos (CLI path, no MCP)
+- [x] `npx wrangler whoami` runs non-interactively (wrangler 4.166.0)
+- [x] Both chained in a single background `&&` command with no manual prompt
+- [ ] Local Wrangler authentication (`wrangler login` / `CLOUDFLARE_API_TOKEN`)
+
 ## Findings
 
 1. **GitHub MCP: healthy.** Five repositories are visible and readable
