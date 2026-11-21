@@ -34,11 +34,12 @@ sandbox repository.
 - [x] Both chained in a single background `&&` command with no manual prompt
 - [x] Diagnose why sourcing `~/.bashrc` did not authenticate Wrangler
 - [x] Local Wrangler authentication (`CLOUDFLARE_API_TOKEN` from `.bashrc`, interactive source)
+- [x] Permanent fix: CF exports moved above the interactive guard, verified with plain `. ~/.bashrc`
 - [ ] Scaffold `package.json` + `wrangler.jsonc` so `deploy --dry-run` can complete
 
 ### Milestone 4 findings
 
-**Root cause of the "not authenticated" result.** `~/.bashrc` begins with the standard guard:
+**Root cause of the "not authenticated" result.** `~/.bashrc` began with the standard guard:
 
 ```bash
 case $- in
@@ -47,13 +48,26 @@ case $- in
 esac
 ```
 
-A non-interactive `bash -c '. ~/.bashrc && ...'` therefore returns at line ~9, *before* the
-`export CLOUDFLARE_API_TOKEN` / `export CLOUDFLARE_ACCOUNT_ID` lines (~163-164) ever execute.
+A non-interactive `bash -c '. ~/.bashrc && ...'` therefore returned at line ~9, *before* the
+`export CLOUDFLARE_API_TOKEN` / `export CLOUDFLARE_ACCOUNT_ID` lines (~163-164) executed.
 The credentials were present all along — they were skipped, not missing.
 
-**Working invocation:** `bash -ic '. ~/.bashrc && npx wrangler whoami'`.
-Confirmed: *logged in with an Account API Token*, account `b34a6c0b7221454c5db977fe61ddf759`
-(`Thenewtongs@gmail.com's Account`).
+**Permanent fix (applied).** The two exports now sit at lines 8-9, directly above the guard, so
+any non-interactive shell inherits them. Backup: `~/.bashrc.bak-controlroom` (167 lines total,
+one occurrence per export, `bash -n` clean). `wrangler whoami` under plain `bash -c` confirms
+`TOKEN_len=53` / `interactive=NO` → logged in.
+
+**Watch out for quoting bugs when editing secrets.** An early `awk`-based edit double-escaped the
+quotes and wrote `CLOUDFLARE_API_TOKEN="""..."`, which sets the variable to empty and makes
+Wrangler report "not authenticated" even though the line looks correct at a glance. Always
+re-read secret values from a backup via Python or direct file I/O, and assert on
+`${#VAR}` before declaring success.
+
+**`~/.profile` lines 28-29 also export the same two values** — a second, independent fallback for
+login shells.
+
+**Working invocation** (now both work): `bash -c '. ~/.bashrc && npx wrangler whoami'` and the
+legacy `bash -ic '...'`.
 
 **Token scope verified:** `GET /accounts/<id>/workers/scripts` → HTTP 200, 8 scripts:
 `askmoina-fitness-tracker`, `askmoina-voice`, `brvin-service`, `brvin-teachers`, `brvin-web`,
@@ -62,8 +76,8 @@ Confirmed: *logged in with an Account API Token*, account `b34a6c0b7221454c5db97
 **Do not trust the exit code.** `wrangler whoami` returns `0` even when unauthenticated, so CI
 gates must assert on the account ID in the output (or a real API call), never on `$?`.
 
-**`.bashrc` also unsets `GITHUB_TOKEN`** (line ~162). Non-interactive `gh` calls survive only
-because of `~/.config/gh/hosts.yml`; scripts relying on `$GITHUB_TOKEN` will see it empty.
+**`.bashrc` also unsets `GITHUB_TOKEN`.** Non-interactive `gh` calls survive only because of
+`~/.config/gh/hosts.yml`; scripts relying on `$GITHUB_TOKEN` will see it empty.
 
 ## Findings
 
