@@ -32,7 +32,38 @@ sandbox repository.
 - [x] `gh repo list --limit 3` returns real repos (CLI path, no MCP)
 - [x] `npx wrangler whoami` runs non-interactively (wrangler 4.166.0)
 - [x] Both chained in a single background `&&` command with no manual prompt
-- [ ] Local Wrangler authentication (`wrangler login` / `CLOUDFLARE_API_TOKEN`)
+- [x] Diagnose why sourcing `~/.bashrc` did not authenticate Wrangler
+- [x] Local Wrangler authentication (`CLOUDFLARE_API_TOKEN` from `.bashrc`, interactive source)
+- [ ] Scaffold `package.json` + `wrangler.jsonc` so `deploy --dry-run` can complete
+
+### Milestone 4 findings
+
+**Root cause of the "not authenticated" result.** `~/.bashrc` begins with the standard guard:
+
+```bash
+case $- in
+    *i*) ;;
+      *) return;;
+esac
+```
+
+A non-interactive `bash -c '. ~/.bashrc && ...'` therefore returns at line ~9, *before* the
+`export CLOUDFLARE_API_TOKEN` / `export CLOUDFLARE_ACCOUNT_ID` lines (~163-164) ever execute.
+The credentials were present all along — they were skipped, not missing.
+
+**Working invocation:** `bash -ic '. ~/.bashrc && npx wrangler whoami'`.
+Confirmed: *logged in with an Account API Token*, account `b34a6c0b7221454c5db977fe61ddf759`
+(`Thenewtongs@gmail.com's Account`).
+
+**Token scope verified:** `GET /accounts/<id>/workers/scripts` → HTTP 200, 8 scripts:
+`askmoina-fitness-tracker`, `askmoina-voice`, `brvin-service`, `brvin-teachers`, `brvin-web`,
+`parmar-ai`, `parmar-ai-arena-staging`, `parmar-ai-m14-staging`.
+
+**Do not trust the exit code.** `wrangler whoami` returns `0` even when unauthenticated, so CI
+gates must assert on the account ID in the output (or a real API call), never on `$?`.
+
+**`.bashrc` also unsets `GITHUB_TOKEN`** (line ~162). Non-interactive `gh` calls survive only
+because of `~/.config/gh/hosts.yml`; scripts relying on `$GITHUB_TOKEN` will see it empty.
 
 ## Findings
 
