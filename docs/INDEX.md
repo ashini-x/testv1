@@ -5,6 +5,7 @@
 
 | Topic Name | Doc Path | Status | Last Updated |
 | --- | --- | --- | --- |
+| Orbital tether lab | `docs/topic-orbital-lab.md` | Active | 2026-11-28 |
 | Control Room System Check | `docs/topic-control-room-system-check.md` | Completed | 2026-11-21 |
 | Repository Bootstrap (INDEX + CONTINUATION) | `docs/INDEX.md` | Completed | 2026-11-21 |
 | Session Handoff | `docs/CONTINUATION.md` | Active | 2026-11-21 |

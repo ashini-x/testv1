@@ -1,0 +1,1 @@
+{"name":"periapsis-orbital-lab","private":true,"version":"1.0.0","scripts":{"test":"node scripts/verify.cjs","build":"node scripts/build.cjs"},"devDependencies":{"wrangler":"4.166.0"}}
